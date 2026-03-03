@@ -1,0 +1,144 @@
+CREATE TABLE IF NOT EXISTS carlos.users (
+	id SERIAL NOT NULL primary key,
+	name VARCHAR(255) NOT NULL,
+	email VARCHAR(255) NOT NULL,
+	address VARCHAR(255) NOT NULL,
+	created_at TIMESTAMP NOT NULL DEFAULT current_timestamp
+);
+
+insert into carlos.users(name, email, address)
+select distinct customer_name, customer_email, customer_address
+from carlos.pm_prueba_desempeno_data  
+
+CREATE TABLE IF NOT EXISTS carlos.categories (
+	id SERIAL primary key NOT NULL,
+	name VARCHAR(255) NOT NULL
+);
+
+insert into carlos.categories(name)
+select distinct product_category 
+from carlos.pm_prueba_desempeno_data 
+
+
+
+
+CREATE TABLE IF NOT EXISTS carlos.sku_product (
+	id SERIAL NOT null primary key,
+	name VARCHAR(255) NOT NULL
+);
+
+insert into carlos.sku_product(name)
+select distinct product_sku
+from carlos.pm_prueba_desempeno_data 
+
+
+CREATE TABLE IF NOT EXISTS carlos.products (
+	id serial primary key,
+	name VARCHAR(255) NOT NULL,
+	sku_id BIGINT NOT NULL,
+	category_id BIGINT NOT NULL,
+	suplier_id BIGINT NOT NULL,
+	unit_price BIGINT,
+	created_at timestamp default current_timestamp,
+	
+	constraint fk_sku_products
+	foreign key(sku_id)
+	references carlos.sku_product(id)
+	on delete set null 
+	on update cascade,
+	
+	constraint fk_category_products
+	foreign key(category_id)
+	references carlos.categories(id)
+	on delete set null 
+	on update cascade,
+	
+	constraint fk_suplier_products
+	foreign key(suplier_id)
+	references carlos.supplier(id)
+	on delete set null 
+	on update cascade
+	
+);
+
+insert into carlos.products (name, sku_id, category_id, suplier_id, unit_price) 
+select distinct pp.product_name  , s.id as sku_id, c.id as category_id,su.id as suplier_id, pp.unit_price  
+from carlos.pm_prueba_desempeno_data pp  
+left join carlos.sku_product s 
+on s.name  = pp.product_sku  
+left join carlos.categories c  
+on c.name  = pp.product_category 
+left join carlos.supplier su 
+on su.name  = pp.supplier_name  
+
+
+CREATE INDEX "products_index_0"
+ON "products" ("id");
+
+CREATE TABLE IF NOT EXISTS carlos.Supplier (
+	id serial primary key,
+	name VARCHAR(255) NOT NULL UNIQUE,
+	email VARCHAR(255) NOT NULL UNIQUE
+	
+);
+
+insert into carlos.supplier (name, email)
+select distinct supplier_name, supplier_email
+from carlos.pm_prueba_desempeno_data 
+
+create TABLE IF NOT EXISTS carlos.fk_products_transactions (
+	id serial primary key,
+	id_transaction bigint not null,
+	id_product bigint not null,
+	
+	constraint fk_transaction
+	foreign key(id_transaction)
+	references carlos.transactions(id)
+	on delete set null 
+	on update cascade,
+	
+	constraint fk_product
+	foreign key(id_product)
+	references carlos.products(id)
+	on delete set null 
+	on update cascade
+)
+
+insert into carlos.fk_products_transactions(
+	id_transaction, id_product
+)
+select distinct 
+t.id as id_transaction, p.id as id_product  
+from carlos.pm_prueba_desempeno_data pp  
+left join carlos.transactions t 
+on t.transaction_id   = pp.transaction_id 
+left join carlos.products p 
+on p.name = pp.product_name 
+
+
+CREATE TABLE IF NOT EXISTS carlos.transactions (
+	id serial primary key,
+	transaction_id VARCHAR(255) NOT NULL,
+	id_user BIGINT NOT NULL,
+	total_line BIGINT,
+	quantity BIGINT,
+	date text not null,
+	
+	constraint fk_user_transactions
+	foreign key(id_user)
+	references carlos.users(id)
+	on delete set null 
+	on update cascade
+	
+);
+
+alter table carlos.transactions alter column date type text 
+
+insert into carlos.transactions (
+	transaction_id ,id_user, total_line, quantity, date
+)
+select distinct 
+pp.transaction_id , u.id as id_user, pp.total_line_value as total_line,pp.quantity, pp.date   
+from carlos.pm_prueba_desempeno_data pp  
+left join carlos.users u
+on u.name  = pp.customer_name  

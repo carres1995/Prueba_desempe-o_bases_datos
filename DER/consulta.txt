@@ -1,0 +1,6 @@
+select s.name , count(p.id) as amount 
+from carlos.supplier s 
+inner join carlos.products p 
+on p.suplier_id  = s.id 
+group by s.name
+order by amount desc
